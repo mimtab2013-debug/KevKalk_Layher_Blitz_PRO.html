@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KevKalk – Layher Blitz PRO</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128/examples/js/controls/OrbitControls.js"></script>
+
+<style>
+body{margin:0;background:#f2f2f2;font-family:Arial;}
+#ui{
+position:absolute;
+top:10px;
+left:10px;
+background:white;
+padding:10px;
+border-radius:6px;
+width:230px;
+}
+button{
+display:block;
+margin:5px 0;
+padding:6px;
+width:100%;
+}
+#info{
+position:absolute;
+bottom:10px;
+left:10px;
+background:white;
+padding:10px;
+border-radius:6px;
+width:260px;
+font-size:14px;
+}
+</style>
+</head>
+<body>
+
+<div id="ui">
+<b>Layher Blitz PRO</b>
+<button onclick="addFrame()">Stahlrahmen 2.00</button>
+<button onclick="addDeck()">Belag 2.57</button>
+<button onclick="addGirder()">Gitterträger</button>
+<button onclick="resetAll()">Reset</button>
+</div>
+
+<div id="info">
+<div id="material"></div>
+<div><b>Gesamtgewicht: <span id="kg">0</span> kg</b></div>
+</div>
+
+<script>
+
+let scene = new THREE.Scene();
+let camera = new THREE.PerspectiveCamera(60, window.innerWidth/window.innerHeight, 0.1, 1000);
+let renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+let controls = new THREE.OrbitControls(camera, renderer.domElement);
+camera.position.set(6,4,10);
+controls.update();
+
+let light = new THREE.DirectionalLight(0xffffff,1);
+light.position.set(5,10,5);
+scene.add(light);
+scene.add(new THREE.AmbientLight(0x999999));
+scene.add(new THREE.GridHelper(50,50));
+
+const scale = 0.1;
+const rohr = 0.0483 * scale;
+const hoehe = 2.0 * scale;
+const breite = 0.73 * scale;
+const feld = 2.57 * scale;
+
+let count = {
+frame:0,
+deck:0,
+girder:0
+};
+
+function rohrMesh(length){
+let geo = new THREE.CylinderGeometry(rohr, rohr, length, 16);
+let mat = new THREE.MeshStandardMaterial({color:0x777777});
+return new THREE.Mesh(geo,mat);
+}
+
+function addFrame(){
+let group = new THREE.Group();
+
+let left = rohrMesh(hoehe);
+left.position.set(-breite/2, hoehe/2, 0);
+
+let right = rohrMesh(hoehe);
+right.position.set(breite/2, hoehe/2, 0);
+
+group.add(left);
+group.add(right);
+
+for(let i=0;i<3;i++){
+let q = rohrMesh(breite);
+q.rotation.z = Math.PI/2;
+q.position.set(0,(hoehe/4)*(i+1),0);
+group.add(q);
+}
+
+group.position.x = count.frame * feld;
+scene.add(group);
+
+count.frame++;
+updateMaterial();
+}
+
+function addDeck(){
+let geo = new THREE.BoxGeometry(feld,0.05,0.32);
+let mat = new THREE.MeshStandardMaterial({color:0x999999});
+let deck = new THREE.Mesh(geo,mat);
+deck.position.set((count.deck*feld),hoehe,0);
+scene.add(deck);
+
+count.deck++;
+updateMaterial();
+}
+
+function addGirder(){
+let geo = new THREE.BoxGeometry(feld,0.15,0.15);
+let mat = new THREE.MeshStandardMaterial({color:0x444444});
+let girder = new THREE.Mesh(geo,mat);
+girder.position.set((count.girder*feld),hoehe*2,0);
+scene.add(girder);
+
+count.girder++;
+updateMaterial();
+}
+
+function resetAll(){
+location.reload();
+}
+
+function updateMaterial(){
+
+let frames = count.frame;
+let decks = count.deck;
+let girders = count.girder;
+
+// automatische Berechnung
+let spindeln = frames * 2;
+let geländer = decks * 2;
+
+// Gewichte
+let kg =
+frames * 17.5 +
+decks * 19 +
+girders * 45 +
+spindeln * 4.5 +
+geländer * 7.5;
+
+document.getElementById("material").innerHTML =
+"Rahmen: "+frames+"<br>"+
+"Beläge: "+decks+"<br>"+
+"Gitterträger: "+girders+"<br>"+
+"Spindeln: "+spindeln+"<br>"+
+"Geländer: "+geländer;
+
+document.getElementById("kg").innerHTML = kg.toFixed(1);
+}
+
+function animate(){
+requestAnimationFrame(animate);
+renderer.render(scene,camera);
+}
+animate();
+
+</script>
+</body>
+</html>
